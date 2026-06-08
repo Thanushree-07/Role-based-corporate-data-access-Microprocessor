@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Employee Dashboard — SecureCore</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:   #0d1b2e;
+  --navy2:  #132338;
+  --navy3:  #1a3050;
+  --blue:   #1a56db;
+  --sky:    #e8f0fe;
+  --accent: #f97316;
+  --green:  #16a34a;
+  --green2: #dcfce7;
+  --red:    #dc2626;
+  --red2:   #fee2e2;
+  --border: #e2e8f0;
+  --text:   #0f172a;
+  --muted:  #64748b;
+  --light:  #f8fafc;
+  --white:  #ffffff;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--light); color:var(--text); min-height:100vh; }
+
+/* NAV */
+.nav { background:var(--navy); padding:0 40px; display:flex; align-items:center; justify-content:space-between; height:60px; position:sticky; top:0; z-index:100; }
+.nav-logo { font-size:18px; font-weight:800; color:#fff; }
+.nav-logo span { color:#f97316; }
+.nav-right { display:flex; align-items:center; gap:16px; }
+.nav-name { font-size:13px; color:#94a3b8; }
+.nav-name strong { color:#fff; }
+.nav-avatar { width:34px; height:34px; background:var(--blue); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; }
+.nav-logout { font-size:13px; color:#94a3b8; text-decoration:none; padding:6px 14px; border:1px solid #334155; border-radius:5px; transition:all .2s; }
+.nav-logout:hover { color:#fff; border-color:#fff; }
+
+/* BANNER */
+.banner { background:linear-gradient(120deg,var(--navy) 0%,var(--navy3) 100%); padding:36px 40px 80px; position:relative; overflow:hidden; }
+.banner::after { content:''; position:absolute; right:-60px; top:-60px; width:300px; height:300px; background:radial-gradient(circle,rgba(26,86,219,.3) 0%,transparent 70%); border-radius:50%; }
+.banner-inner { max-width:900px; position:relative; z-index:1; }
+.banner h1 { font-size:28px; font-weight:800; color:#fff; margin-bottom:6px; }
+.banner h1 span { color:#f97316; }
+.banner p { font-size:14px; color:#94a3b8; }
+.banner-badge { display:inline-flex; align-items:center; gap:6px; margin-top:12px; background:rgba(26,86,219,.3); border:1px solid rgba(26,86,219,.5); color:#93c5fd; font-size:11px; font-weight:600; padding:4px 12px; border-radius:20px; }
+.banner-badge::before { content:''; width:6px; height:6px; background:#4ade80; border-radius:50%; }
+
+/* CONTENT */
+.content { max-width:900px; margin:-44px auto 0; padding:0 24px 60px; position:relative; z-index:2; }
+
+/* STATS */
+.stat-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; }
+.stat { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:18px 20px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+.stat-lbl { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin-bottom:8px; }
+.stat-val { font-size:22px; font-weight:800; line-height:1; }
+.stat-val.blue { color:var(--blue); }
+.stat-val.green { color:var(--green); }
+.stat-val.orange { color:var(--accent); }
+.stat-note { font-size:11px; color:var(--muted); margin-top:5px; }
+
+/* ACTIONS */
+.action-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:20px; }
+.action-card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:24px; box-shadow:0 1px 4px rgba(0,0,0,.06); display:flex; flex-direction:column; gap:12px; transition:box-shadow .2s,transform .2s; }
+.action-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.1); transform:translateY(-2px); }
+.ac-icon { width:42px; height:42px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:20px; }
+.ac-icon.blue { background:var(--sky); }
+.ac-icon.green { background:var(--green2); }
+.ac-icon.orange { background:#fff7ed; }
+.ac-title { font-size:14px; font-weight:700; }
+.ac-desc { font-size:12px; color:var(--muted); line-height:1.5; flex:1; }
+.ac-btn { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:8px 16px; border-radius:6px; border:none; cursor:pointer; transition:opacity .2s; font-family:'Plus Jakarta Sans',sans-serif; text-decoration:none; width:fit-content; }
+.ac-btn:hover { opacity:.85; }
+.ac-btn.blue { background:var(--blue); color:#fff; }
+.ac-btn.green { background:var(--green); color:#fff; }
+.ac-btn.orange { background:var(--accent); color:#fff; }
+
+/* INFO */
+.info-card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:24px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+.info-card h3 { font-size:14px; font-weight:700; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+.info-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f1f5f9; font-size:13px; }
+.info-row:last-child { border-bottom:none; }
+.info-row .ik { color:var(--muted); font-weight:500; }
+.info-row .iv { font-weight:600; }
+
+/* OVERLAY */
+.overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:500; align-items:center; justify-content:center; padding:20px; }
+.overlay.open { display:flex; }
+
+/* PAYSLIP */
+.payslip { background:#fff; width:700px; max-width:100%; max-height:90vh; overflow-y:auto; border-radius:4px; box-shadow:0 20px 60px rgba(0,0,0,.35); animation:slideIn .25s ease; }
+@keyframes slideIn { from { opacity:0; transform:translateY(-18px); } to { opacity:1; transform:translateY(0); } }
+
+.ps-header { background:var(--navy); padding:26px 32px; display:flex; justify-content:space-between; align-items:flex-start; }
+.ps-co-name { font-size:20px; font-weight:800; color:#fff; }
+.ps-co-name span { color:#f97316; }
+.ps-co-tag { font-size:10px; color:#64748b; margin-top:2px; }
+.ps-meta-title { font-size:15px; font-weight:700; color:#fff; text-align:right; }
+.ps-meta-sub { font-size:10px; color:#94a3b8; text-align:right; margin-top:3px; }
+
+.ps-emp-strip { background:#f8fafc; border-bottom:2px solid var(--navy); padding:14px 32px; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.psf label { display:block; font-size:9px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin-bottom:3px; font-weight:600; }
+.psf span { font-size:12px; font-weight:700; color:var(--text); }
+
+.ps-body { padding:22px 32px; }
+
+.ps-table { width:100%; border-collapse:collapse; margin-bottom:16px; font-size:12px; }
+.ps-table thead tr { background:var(--navy); color:#fff; }
+.ps-table thead th { padding:9px 12px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; text-align:left; }
+.ps-table tbody tr { border-bottom:1px solid #f1f5f9; }
+.ps-table tbody tr:nth-child(even) { background:#f8fafc; }
+.ps-table tbody td { padding:9px 12px; color:var(--text); }
+.ps-table td.amt { text-align:right; font-weight:600; }
+.ps-table td.ded { text-align:right; font-weight:600; color:var(--red); }
+.ps-table td.dlab { padding-left:24px; }
+
+.ps-totals { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:16px; }
+.ps-tbox { border:1px solid var(--border); border-radius:6px; padding:14px; text-align:center; }
+.ps-tbox.net { background:var(--navy); border-color:var(--navy); }
+.ps-tbox label { display:block; font-size:9px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:5px; font-weight:600; }
+.ps-tbox.net label { color:#94a3b8; }
+.ps-tbox .ta { font-size:18px; font-weight:800; }
+.ps-tbox.earn .ta { color:var(--green); }
+.ps-tbox.deduct .ta { color:var(--red); }
+.ps-tbox.net .ta { color:#f97316; }
+
+.ps-words { font-size:11px; color:var(--muted); margin-bottom:4px; }
+
+.ps-footer { background:#f8fafc; border-top:1px solid var(--border); padding:14px 32px; display:flex; justify-content:space-between; align-items:center; }
+.ps-footer .note { font-size:10px; color:var(--muted); font-style:italic; }
+.ps-stamp { background:var(--green2); border:1.5px solid var(--green); color:var(--green); font-size:11px; font-weight:700; padding:4px 14px; border-radius:4px; transform:rotate(-2deg); letter-spacing:1px; }
+
+.ps-actions { padding:14px 32px 22px; display:flex; gap:10px; justify-content:flex-end; }
+.ps-btn { padding:9px 22px; border-radius:6px; font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; border:none; transition:opacity .2s; }
+.ps-btn:hover { opacity:.85; }
+.ps-btn.primary { background:var(--blue); color:#fff; }
+.ps-btn.secondary { background:var(--border); color:var(--text); }
+
+/* PROFILE MODAL */
+.profile-modal { background:#fff; border-radius:10px; padding:32px; width:420px; max-width:95vw; box-shadow:0 20px 60px rgba(0,0,0,.3); animation:slideIn .25s ease; }
+.profile-modal h3 { font-size:16px; font-weight:800; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+.close-btn { margin-top:20px; width:100%; padding:10px; background:var(--border); border:none; border-radius:6px; font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; }
+
+@media(max-width:640px) {
+  .stat-row { grid-template-columns:1fr 1fr; }
+  .action-grid { grid-template-columns:1fr; }
+  .nav,.banner { padding-left:16px; padding-right:16px; }
+  .content { padding:0 12px 40px; }
+  .ps-emp-strip { grid-template-columns:1fr 1fr; }
+  .ps-totals { grid-template-columns:1fr; }
+  .ps-header { flex-direction:column; gap:10px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">Secure<span>Core</span> <span style="font-size:11px;font-weight:400;color:#475569;border-left:1px solid #334155;padding-left:12px;margin-left:8px">Employee Portal</span></div>
+  <div class="nav-right">
+    <div class="nav-name">Logged in as &nbsp;<strong id="navName">{{ name }}</strong></div>
+    <div class="nav-avatar" id="navAvatar">?</div>
+    <a href="/logout" class="nav-logout">Logout</a>
+  </div>
+</nav>
+
+<div class="banner">
+  <div class="banner-inner">
+    <h1>Good day, <span id="bannerName">{{ name }}</span></h1>
+    <p>Your employment overview — April 2026</p>
+    <div class="banner-badge">Authenticated via 8086 Assembly Engine · Read-Only Access</div>
+  </div>
+</div>
+
+<div class="content">
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-lbl">Gross Salary</div>
+      <div class="stat-val blue" id="statSal">₹50,000</div>
+      <div class="stat-note">Monthly</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Department</div>
+      <div class="stat-val" id="statDept" style="font-size:15px;padding-top:4px">General</div>
+      <div class="stat-note">Your team</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Attendance</div>
+      <div class="stat-val green">94%</div>
+      <div class="stat-note">This quarter</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Performance</div>
+      <div class="stat-val orange">A+</div>
+      <div class="stat-note">Q1 2026</div>
+    </div>
+  </div>
+
+  <div class="action-grid">
+    <div class="action-card">
+      <div class="ac-icon blue">📄</div>
+      <div class="ac-title">View Payslip</div>
+      <div class="ac-desc">Your official monthly payslip with full salary breakdown, deductions and net pay.</div>
+      <button class="ac-btn blue" onclick="openPayslip()">View Payslip →</button>
+    </div>
+    <div class="action-card">
+      <div class="ac-icon orange">📊</div>
+      <div class="ac-title">Performance & Analytics</div>
+      <div class="ac-desc">Quarterly contribution, attendance trends, skill radar and manager ratings.</div>
+      <a href="/performance" class="ac-btn orange">View Analytics →</a>
+    </div>
+    <div class="action-card">
+      <div class="ac-icon green">👤</div>
+      <div class="ac-title">My Profile</div>
+      <div class="ac-desc">Your employee details, department, access level and authentication status.</div>
+      <button class="ac-btn green" onclick="openProfile()">View Profile →</button>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <h3>🔒 Access Information</h3>
+    <div class="info-row"><span class="ik">Employee Name</span><span class="iv" id="infoName">{{ name }}</span></div>
+    <div class="info-row"><span class="ik">Role</span><span class="iv">Employee</span></div>
+    <div class="info-row"><span class="ik">Department</span><span class="iv" id="infoDept">General</span></div>
+    <div class="info-row"><span class="ik">Access Level</span><span class="iv">View Self Only</span></div>
+    <div class="info-row"><span class="ik">Authentication</span><span class="iv" style="color:var(--blue)">8086 Assembly Engine (DOSBox)</span></div>
+    <div class="info-row"><span class="ik">Session Status</span><span class="iv" style="color:var(--green)">● Active</span></div>
+  </div>
+
+</div>
+
+<!-- PAYSLIP MODAL -->
+<div class="overlay" id="payslipOverlay">
+  <div class="payslip">
+    <div class="ps-header">
+      <div>
+        <div class="ps-co-name">MC<span>MP</span></div>
+        <div class="ps-co-tag">Multi-Corporate Management Platform</div>
+        <div style="font-size:10px;color:#334155;margin-top:2px">Coimbatore, Tamil Nadu · India</div>
+      </div>
+      <div>
+        <div class="ps-meta-title">SALARY PAYSLIP</div>
+        <div class="ps-meta-sub">Pay Period: April 2026</div>
+        <div class="ps-meta-sub">Slip No: MCMP/2026/04/001</div>
+      </div>
+    </div>
+
+    <div class="ps-emp-strip">
+      <div class="psf"><label>Employee Name</label><span id="psName">{{ name }}</span></div>
+      <div class="psf"><label>Department</label><span id="psDept">General</span></div>
+      <div class="psf"><label>Designation</label><span>Staff Employee</span></div>
+      <div class="psf"><label>Pay Date</label><span>30 April 2026</span></div>
+      <div class="psf"><label>Working Days</label><span>26 / 26</span></div>
+      <div class="psf"><label>Days Present</label><span>25</span></div>
+      <div class="psf"><label>Days Absent</label><span>1</span></div>
+      <div class="psf"><label>PAN</label><span>ABCDE1234F</span></div>
+    </div>
+
+    <div class="ps-body">
+      <table class="ps-table">
+        <thead>
+          <tr>
+            <th>Earnings</th>
+            <th style="text-align:right">Amount (₹)</th>
+            <th class="dlab">Deductions</th>
+            <th style="text-align:right">Amount (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Basic Salary</td><td class="amt" id="r_basic"></td><td class="dlab">Provident Fund (12%)</td><td class="ded" id="r_pf"></td></tr>
+          <tr><td>House Rent Allowance</td><td class="amt" id="r_hra"></td><td class="dlab">Professional Tax</td><td class="ded" id="r_pt"></td></tr>
+          <tr><td>Conveyance Allowance</td><td class="amt" id="r_conv"></td><td class="dlab">Income Tax (TDS)</td><td class="ded" id="r_tds"></td></tr>
+          <tr><td>Medical Allowance</td><td class="amt" id="r_med"></td><td class="dlab">LOP Deduction</td><td class="ded" id="r_lop"></td></tr>
+          <tr><td>Special Allowance</td><td class="amt" id="r_spec"></td><td class="dlab"></td><td></td></tr>
+        </tbody>
+      </table>
+
+      <div class="ps-totals">
+        <div class="ps-tbox earn">
+          <label>Gross Earnings</label>
+          <div class="ta" id="r_gross"></div>
+        </div>
+        <div class="ps-tbox deduct">
+          <label>Total Deductions</label>
+          <div class="ta" id="r_deduct"></div>
+        </div>
+        <div class="ps-tbox net">
+          <label>Net Pay</label>
+          <div class="ta" id="r_net"></div>
+        </div>
+      </div>
+
+      <div class="ps-words"><strong>Amount in Words:</strong> <span id="r_words"></span></div>
+    </div>
+
+    <div class="ps-footer">
+      <div class="note">Computer-generated payslip — no signature required.</div>
+      <div class="ps-stamp">PAID ✓</div>
+    </div>
+
+    <div class="ps-actions">
+      <button class="ps-btn secondary" onclick="closePayslip()">Close</button>
+      <button class="ps-btn primary" onclick="window.print()">🖨 Print Payslip</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="overlay" id="profileOverlay">
+  <div class="profile-modal">
+    <h3>👤 Employee Profile</h3>
+    <div class="info-row"><span class="ik">Full Name</span><span class="iv" id="pName">{{ name }}</span></div>
+    <div class="info-row"><span class="ik">Role</span><span class="iv">Employee</span></div>
+    <div class="info-row"><span class="ik">Department</span><span class="iv" id="pDept">General</span></div>
+    <div class="info-row"><span class="ik">Access Level</span><span class="iv">View Self Only</span></div>
+    <div class="info-row"><span class="ik">Auth Method</span><span class="iv" style="color:var(--blue)">8086 ASM Engine</span></div>
+    <div class="info-row"><span class="ik">Status</span><span class="iv" style="color:var(--green)">● Active</span></div>
+    <button class="close-btn" onclick="closeProfile()">Close</button>
+  </div>
+</div>
+
+<script>
+const name   = "{{ name }}";
+const salary = parseInt("{{ emp_data.get('salary', 50000) }}") || 50000;
+const dept   = "{{ emp_data.get('department', 'General') }}";
+
+document.getElementById('navName').textContent    = name;
+document.getElementById('navAvatar').textContent  = name.charAt(0).toUpperCase();
+document.getElementById('bannerName').textContent = name;
+document.getElementById('infoName').textContent   = name;
+document.getElementById('infoDept').textContent   = dept;
+document.getElementById('statDept').textContent   = dept;
+document.getElementById('psName').textContent     = name;
+document.getElementById('psDept').textContent     = dept;
+document.getElementById('pName').textContent      = name;
+document.getElementById('pDept').textContent      = dept;
+
+const fmt = n => '₹' + n.toLocaleString('en-IN');
+document.getElementById('statSal').textContent = fmt(salary);
+
+const basic  = Math.round(salary * 0.40);
+const hra    = Math.round(salary * 0.20);
+const conv   = Math.round(salary * 0.10);
+const med    = Math.round(salary * 0.05);
+const spec   = salary - basic - hra - conv - med;
+const pf     = Math.round(basic * 0.12);
+const pt     = 200;
+const tds    = Math.round(salary * 0.05);
+const lop    = Math.round(salary / 26);
+const gross  = salary;
+const deduct = pf + pt + tds + lop;
+const net    = gross - deduct;
+
+document.getElementById('r_basic').textContent  = fmt(basic);
+document.getElementById('r_hra').textContent    = fmt(hra);
+document.getElementById('r_conv').textContent   = fmt(conv);
+document.getElementById('r_med').textContent    = fmt(med);
+document.getElementById('r_spec').textContent   = fmt(spec);
+document.getElementById('r_pf').textContent     = fmt(pf);
+document.getElementById('r_pt').textContent     = fmt(pt);
+document.getElementById('r_tds').textContent    = fmt(tds);
+document.getElementById('r_lop').textContent    = fmt(lop);
+document.getElementById('r_gross').textContent  = fmt(gross);
+document.getElementById('r_deduct').textContent = fmt(deduct);
+document.getElementById('r_net').textContent    = fmt(net);
+
+function toWords(n) {
+  const o=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  if(n===0)return'Zero';
+  if(n<20)return o[n];
+  if(n<100)return t[Math.floor(n/10)]+(n%10?' '+o[n%10]:'');
+  if(n<1000)return o[Math.floor(n/100)]+' Hundred'+(n%100?' '+toWords(n%100):'');
+  if(n<100000)return toWords(Math.floor(n/1000))+' Thousand'+(n%1000?' '+toWords(n%1000):'');
+  if(n<10000000)return toWords(Math.floor(n/100000))+' Lakh'+(n%100000?' '+toWords(n%100000):'');
+  return n.toString();
+}
+document.getElementById('r_words').textContent = toWords(net) + ' Rupees Only';
+
+function openPayslip()  { document.getElementById('payslipOverlay').classList.add('open'); }
+function closePayslip() { document.getElementById('payslipOverlay').classList.remove('open'); }
+function openProfile()  { document.getElementById('profileOverlay').classList.add('open'); }
+function closeProfile() { document.getElementById('profileOverlay').classList.remove('open'); }
+
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+});
+</script>
+</body>
+</html>

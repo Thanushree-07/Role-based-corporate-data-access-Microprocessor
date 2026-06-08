@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Add Employee</title>
+<style>
+body{ font-family:Arial; background:#eef2f5; display:flex; justify-content:center; align-items:center; height:100vh; margin:0; }
+.card{ background:white; padding:40px; border-radius:12px; box-shadow:0 0 20px rgba(0,0,0,0.15); width:360px; text-align:center; }
+h2{ margin-bottom:20px; }
+input{ width:100%; padding:10px; margin:10px 0; border-radius:5px; border:1px solid #ccc; font-size:16px; box-sizing:border-box; }
+.hint{ font-size:12px; color:#888; margin:-6px 0 6px; text-align:left; }
+button{ width:100%; padding:10px; background:#28a745; color:white; border:none; border-radius:5px; font-size:16px; cursor:pointer; }
+button:hover{ background:#218838; }
+.back-btn{ display:inline-block; margin-top:12px; color:#666; font-size:14px; text-decoration:none; }
+.error{ color:#dc3545; font-size:14px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Add New Employee</h2>
+  {% if message %}<p class="error">{{ message }}</p>{% endif %}
+  <form action="/add_employee" method="POST">
+    <input type="text"     name="name"       placeholder="Full Name"   required>
+    <input type="text"     name="department" placeholder="Department"  required>
+    <input type="number"   name="salary"     placeholder="Salary"      min="1" required>
+    <input type="password" name="password"   placeholder="Login Password (default: emp123)">
+    <p class="hint">Leave blank to use default password: emp123</p>
+    <button type="submit">Add Employee</button>
+  </form>
+  <a href="/view_employees" class="back-btn">← Back to employees</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,952 @@
+EMU8086 GENERATED LISTING. MACHINE CODE <- SOURCE.
+ 
+login.exe -- emu8086 assembler version: 4.08  
+ 
+[ 05-04-2026  --  12:03:12 ] 
+ 
+===================================================================================================
+[LINE]     LOC: MACHINE CODE                          SOURCE
+===================================================================================================
+ 
+[   1]        :                                       ;============================================================
+[   2]        :                                       ; MCMP - Role-Based Secure Corporate Data Access Controller
+[   3]        :                                       ; 8086 Assembly Core Engine - ALL LOGIC HERE
+[   4]        :                                       ;
+[   5]        :                                       ; FILES USED:
+[   6]        :                                       ;   input.txt    - Python writes: line1=action, line2=role,
+[   7]        :                                       ;                  line3=password, line4=name (for EMPLOYEE login)
+[   8]        :                                       ;                  line5=emp_id, line6=old_sal, line7=new_sal
+[   9]        :                                       ;   users.txt    - Python writes from DB:
+[  10]        :                                       ;                  FORMAT: NAME|PASSWORD\r\n (one per employee)
+[  11]        :                                       ;                  e.g.  AARAV SHARMA|emp123
+[  12]        :                                       ;   result.txt   - Assembly writes result back to Python
+[  13]        :                                       ;   attempts.txt - Assembly tracks failed login attempts
+[  14]        :                                       ;   audit.log    - Assembly appends salary change entries
+[  15]        :                                       ;
+[  16]        :                                       ; ACTIONS:
+[  17]        :                                       ;   LOGIN  -> OK_HR / OK_EMPLOYEE / FAIL / LOCKED
+[  18]        :                                       ;   UPDATE -> SAL_OK / SAL_FAIL
+[  19]        :                                       ;============================================================
+[  20]        :                                       
+[  21]        :                                       .model small
+[  22]        :                                       .stack 400h
+[  23]        :                                       
+[  24]        :                                       .data
+[  25]        :                                       ; -- File names ------------------------------------------
+[  26]    0400: 69 6E 70 75 74 2E 74 78 74 00         f_input     db "input.txt",   0
+[  27]    040A: 72 65 73 75 6C 74 2E 74 78 74 00      f_result    db "result.txt",  0
+[  28]    0415: 61 74 74 65 6D 70 74 73 2E 74 78 74   f_attempts  db "attempts.txt",0
+                00                                  
+[  29]    0422: 61 75 64 69 74 2E 6C 6F 67 00         f_audit     db "audit.log",   0
+[  30]    042C: 75 73 65 72 73 2E 74 78 74 00         f_users     db "users.txt",   0
+[  31]        :                                       
+[  32]        :                                       ; -- HR master password ----------------------------------
+[  33]    0436: 54 68 61 6E 75 40 30 37               master_pw   db "Thanu@07"
+[  34]        :                                       pw_len      equ 8
+[  35]        :                                       
+[  36]        :                                       ; -- Max attempts before lock ----------------------------
+[  37]    043E: 03                                    max_att     db 3
+[  38]        :                                       
+[  39]        :                                       ; -- Input buffers ----------------------------------------
+[  40]    043F: 00 00 00 00 00 00 00 00 00 00         buf_action  db 10 dup(0)    ; LOGIN or UPDATE
+[  41]    0449: 00 00 00 00 00 00 00 00 00 00 00 00   buf_role    db 12 dup(0)    ; HR or EMPLOYEE
+                                                    
+[  42]    0455: 00 00 00 00 00 00 00 00 00 00 00 00   buf_pw      db 20 dup(0)    ; password entered
+                00 00 00 00 00 00 00 00             
+[  43]    0469: 00 00 00 00 00 00 00 00 00 00 00 00   buf_name    db 40 dup(0)    ; employee name (for EMPLOYEE login)
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00                         
+[  44]    0491: 00 00 00 00 00 00                     buf_empid   db 6  dup(0)    ; employee id
+[  45]    0497: 00 00 00 00 00 00 00 00 00 00         buf_newsal  db 10 dup(0)    ; new salary string
+[  46]    04A1: 00 00 00 00 00 00 00 00 00 00         buf_oldsal  db 10 dup(0)    ; old salary string
+[  47]    04AB: 00 00 00 00 00 00 00 00 00 00 00 00   file_buf    db 200 dup(0)   ; input.txt read buffer (7 lines, needs ~150 bytes)
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00             
+[  48]        :                                       
+[  49]        :                                       ; -- users.txt buffer (holds entire file) ----------------
+[  50]    0573: 00 00 00 00 00 00 00 00 00 00 00 00   users_buf   db 2000 dup(0)  ; up to 2000 bytes for all users
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00 00 00 00 00 
+                00 00 00 00 00 00 00 00             
+[  51]        :                                       
+[  52]        :                                       ; -- Result messages --------------------------------------
+[  53]    0D43: 4F 4B 5F 48 52 00                     msg_ok_hr   db "OK_HR",      0
+[  54]    0D49: 4F 4B 5F 45 4D 50 4C 4F 59 45 45 00   msg_ok_emp  db "OK_EMPLOYEE",0
+                                                    
+[  55]    0D55: 46 41 49 4C 00                        msg_fail    db "FAIL",       0
+[  56]    0D5A: 4C 4F 43 4B 45 44 00                  msg_locked  db "LOCKED",     0
+[  57]    0D61: 53 41 4C 5F 4F 4B 00                  msg_sal_ok  db "SAL_OK",     0
+[  58]    0D68: 53 41 4C 5F 46 41 49 4C 00            msg_sal_fail db "SAL_FAIL",  0
+[  59]        :                                       
+[  60]        :                                       ; -- Attempt counter buffer -------------------------------
+[  61]    0D71: 00 00                                 att_buf     db 2 dup(0)
+[  62]    0D73: 00                                    att_count   db 0
+[  63]        :                                       
+[  64]        :                                       ; -- Salary math -----------------------------------------
+[  65]    0D74: 00 00                                 old_sal_num dw 0
+[  66]    0D76: 00 00                                 new_sal_num dw 0
+[  67]    0D78: 00 00                                 cap_sal_num dw 0
+[  68]        :                                       
+[  69]        :                                       ; -- Audit helpers ----------------------------------------
+[  70]    0D7A: 0D 0A                                 crlf        db 0Dh, 0Ah
+[  71]    0D7C: 53 41 4C 41 52 59 5F 55 50 44 41 54   audit_line  db "SALARY_UPDATED|", 0
+                45 44 7C 00                         
+[  72]    0D8C: 7C 00                                 pipe        db "|", 0
+[  73]        :                                       
+[  74]        :                                       .code
+[  75]    0D90:                                       main proc
+[  76]    0D90: B8 40 00                              mov  ax, @data
+[  77]    0D93: 8E D8                                 mov  ds, ax
+[  78]        :                                       
+[  79]        :                                       ;----------------------------------------------------------
+[  80]        :                                       ; STEP 1: Read input.txt
+[  81]        :                                       ;----------------------------------------------------------
+[  82]    0D95: B4 3D                                 mov  ah, 3Dh
+[  83]    0D97: B0 00                                 mov  al, 0
+[  84]    0D99: BA 00 00                              mov  dx, offset f_input
+[  85]    0D9C: CD 21                                 int  21h
+[  86]    0D9E: 73 03 E9 5D 01                        jc   write_fail
+[  87]    0DA3: 8B D8                                 mov  bx, ax
+[  88]        :                                       
+[  89]    0DA5: B4 3F                                 mov  ah, 3Fh
+[  90]    0DA7: B9 C7 00                              mov  cx, 199
+[  91]    0DAA: BA AB 00                              mov  dx, offset file_buf
+[  92]    0DAD: CD 21                                 int  21h
+[  93]        :                                       
+[  94]    0DAF: B4 3E                                 mov  ah, 3Eh
+[  95]    0DB1: CD 21                                 int  21h
+[  96]        :                                       
+[  97]        :                                       ;----------------------------------------------------------
+[  98]        :                                       ; STEP 2: Parse input.txt lines
+[  99]        :                                       ; line1=action  line2=role   line3=password
+[ 100]        :                                       ; line4=name    line5=empid  line6=oldsal  line7=newsal
+[ 101]        :                                       ;----------------------------------------------------------
+[ 102]    0DB3: BE AB 00                              mov  si, offset file_buf
+[ 103]        :                                       
+[ 104]    0DB6: BF 3F 00                              mov  di, offset buf_action
+[ 105]    0DB9: E8 83 01                              call parse_line
+[ 106]        :                                       
+[ 107]    0DBC: BF 49 00                              mov  di, offset buf_role
+[ 108]    0DBF: E8 7D 01                              call parse_line
+[ 109]        :                                       
+[ 110]    0DC2: BF 55 00                              mov  di, offset buf_pw
+[ 111]    0DC5: E8 77 01                              call parse_line
+[ 112]        :                                       
+[ 113]    0DC8: BF 69 00                              mov  di, offset buf_name
+[ 114]    0DCB: E8 71 01                              call parse_line
+[ 115]        :                                       
+[ 116]    0DCE: BF 91 00                              mov  di, offset buf_empid
+[ 117]    0DD1: E8 6B 01                              call parse_line
+[ 118]        :                                       
+[ 119]    0DD4: BF A1 00                              mov  di, offset buf_oldsal
+[ 120]    0DD7: E8 65 01                              call parse_line
+[ 121]        :                                       
+[ 122]    0DDA: BF 97 00                              mov  di, offset buf_newsal
+[ 123]    0DDD: E8 5F 01                              call parse_line
+[ 124]        :                                       
+[ 125]        :                                       ;----------------------------------------------------------
+[ 126]        :                                       ; STEP 3: Route by action
+[ 127]        :                                       ;----------------------------------------------------------
+[ 128]    0DE0: A0 3F 00                              mov  al, buf_action[0]
+[ 129]    0DE3: 3C 4C                                 cmp  al, 'L'
+[ 130]    0DE5: 74 0A                                 je   do_login
+[ 131]    0DE7: 3C 55                                 cmp  al, 'U'
+[ 132]    0DE9: 75 03 E9 BC 00                        je   do_update
+[ 133]    0DEE: E9 0F 01                              jmp  write_fail
+[ 134]        :                                       
+[ 135]        :                                       ;------------------------------------------------------------
+[ 136]        :                                       ; LOGIN FLOW
+[ 137]        :                                       ;------------------------------------------------------------
+[ 138]    0DF1:                                       do_login:
+[ 139]        :                                       ; Check lock
+[ 140]    0DF1: E8 B8 01                              call read_attempts
+[ 141]    0DF4: 3A 06 3E 00                           cmp  al, max_att
+[ 142]    0DF8: 7C 03 E9 FB 00                        jge  write_locked
+[ 143]        :                                       
+[ 144]        :                                       ; Branch by role
+[ 145]    0DFD: A0 49 00                              mov  al, buf_role[0]
+[ 146]    0E00: 3C 48                                 cmp  al, 'H'
+[ 147]    0E02: 74 07                                 je   do_hr_login
+[ 148]    0E04: 3C 45                                 cmp  al, 'E'
+[ 149]    0E06: 74 23                                 je   do_emp_login
+[ 150]    0E08: E9 F5 00                              jmp  write_fail
+[ 151]        :                                       
+[ 152]        :                                       ;------------------------------------------------------------
+[ 153]        :                                       ; HR LOGIN — compare against master password (unchanged)
+[ 154]        :                                       ;------------------------------------------------------------
+[ 155]    0E0B:                                       do_hr_login:
+[ 156]    0E0B: BE 55 00                              mov  si, offset buf_pw
+[ 157]    0E0E: BF 36 00                              mov  di, offset master_pw
+[ 158]    0E11: B9 08 00                              mov  cx, pw_len
+[ 159]        :                                       
+[ 160]    0E14:                                       hr_pw_check:
+[ 161]    0E14: 8A 04                                 mov  al, [si]
+[ 162]    0E16: 8A 1D                                 mov  bl, [di]
+[ 163]    0E18: 3A C3                                 cmp  al, bl
+[ 164]    0E1A: 75 7E                                 jne  pw_wrong
+[ 165]    0E1C: 46                                    inc  si
+[ 166]    0E1D: 47                                    inc  di
+[ 167]    0E1E: E2 F4                                 loop hr_pw_check
+[ 168]        :                                       
+[ 169]        :                                       ; Ensure no extra chars
+[ 170]    0E20: 80 3C 00                              cmp  byte ptr [si], 0
+[ 171]    0E23: 75 75                                 jne  pw_wrong
+[ 172]        :                                       
+[ 173]    0E25: E8 DC 01                              call reset_attempts
+[ 174]    0E28: E9 BD 00                              jmp  write_ok_hr
+[ 175]        :                                       
+[ 176]        :                                       ;------------------------------------------------------------
+[ 177]        :                                       ; EMPLOYEE LOGIN — search users.txt for NAME|PASSWORD match
+[ 178]        :                                       ;------------------------------------------------------------
+[ 179]    0E2B:                                       do_emp_login:
+[ 180]        :                                       ; Read users.txt into users_buf
+[ 181]    0E2B: B4 3D                                 mov  ah, 3Dh
+[ 182]    0E2D: B0 00                                 mov  al, 0
+[ 183]    0E2F: BA 2C 00                              mov  dx, offset f_users
+[ 184]    0E32: CD 21                                 int  21h
+[ 185]    0E34: 72 64                                 jc   pw_wrong          ; if users.txt missing -> fail
+[ 186]        :                                       
+[ 187]    0E36: 8B D8                                 mov  bx, ax
+[ 188]    0E38: B4 3F                                 mov  ah, 3Fh
+[ 189]    0E3A: B9 CF 07                              mov  cx, 1999
+[ 190]    0E3D: BA 73 01                              mov  dx, offset users_buf
+[ 191]    0E40: CD 21                                 int  21h
+[ 192]    0E42: 50                                    push ax                ; save bytes read
+[ 193]    0E43: B4 3E                                 mov  ah, 3Eh
+[ 194]    0E45: CD 21                                 int  21h
+[ 195]    0E47: 58                                    pop  ax
+[ 196]        :                                       ; null-terminate
+[ 197]    0E48: BE 73 01                              mov  si, offset users_buf
+[ 198]    0E4B: 03 F0                                 add  si, ax
+[ 199]    0E4D: C6 04 00                              mov  byte ptr [si], 0
+[ 200]        :                                       
+[ 201]        :                                       ; Now scan users_buf line by line
+[ 202]        :                                       ; Each line: NAME|PASSWORD\r\n
+[ 203]    0E50: BE 73 01                              mov  si, offset users_buf
+[ 204]        :                                       
+[ 205]    0E53:                                       scan_users:
+[ 206]        :                                       ; Check end of buffer
+[ 207]    0E53: 80 3C 00                              cmp  byte ptr [si], 0
+[ 208]    0E56: 74 42                                 je   pw_wrong
+[ 209]        :                                       
+[ 210]        :                                       ; Try to match buf_name against current line's NAME part
+[ 211]        :                                       ; (compare up to '|')
+[ 212]    0E58: 56                                    push si
+[ 213]    0E59: BF 69 00                              mov  di, offset buf_name
+[ 214]    0E5C: E8 AB 00                              call match_name        ; returns ZF=1 if match
+[ 215]    0E5F: 5E                                    pop  si
+[ 216]    0E60: 74 05                                 je   name_matched
+[ 217]        :                                       
+[ 218]        :                                       ; No match — skip to next line
+[ 219]    0E62: E8 CE 00                              call skip_line
+[ 220]    0E65: EB EC                                 jmp  scan_users
+[ 221]        :                                       
+[ 222]    0E67:                                       name_matched:
+[ 223]        :                                       ; Name matched — now skip to '|' and compare password
+[ 224]        :                                       ; Advance SI past the name to '|'
+[ 225]    0E67:                                       find_pipe:
+[ 226]    0E67: 8A 04                                 mov  al, [si]
+[ 227]    0E69: 3C 7C                                 cmp  al, '|'
+[ 228]    0E6B: 74 07                                 je   at_pipe
+[ 229]    0E6D: 3C 00                                 cmp  al, 0
+[ 230]    0E6F: 74 29                                 je   pw_wrong
+[ 231]    0E71: 46                                    inc  si
+[ 232]    0E72: EB F3                                 jmp  find_pipe
+[ 233]        :                                       
+[ 234]    0E74:                                       at_pipe:
+[ 235]    0E74: 46                                    inc  si                ; skip '|' itself
+[ 236]        :                                       
+[ 237]        :                                       ; Compare buf_pw against password in this line (until CR/LF/null)
+[ 238]    0E75: BF 55 00                              mov  di, offset buf_pw
+[ 239]    0E78:                                       emp_pw_check:
+[ 240]    0E78: 8A 04                                 mov  al, [si]          ; char from users.txt
+[ 241]    0E7A: 8A 1D                                 mov  bl, [di]          ; char from entered password
+[ 242]        :                                       ; Both ended at same time = match
+[ 243]    0E7C: 3C 0D                                 cmp  al, 0Dh
+[ 244]    0E7E: 74 10                                 je   check_pw_end
+[ 245]    0E80: 3C 0A                                 cmp  al, 0Ah
+[ 246]    0E82: 74 0C                                 je   check_pw_end
+[ 247]    0E84: 3C 00                                 cmp  al, 0
+[ 248]    0E86: 74 08                                 je   check_pw_end
+[ 249]        :                                       ; File char is real — compare
+[ 250]    0E88: 3A C3                                 cmp  al, bl
+[ 251]    0E8A: 75 0E                                 jne  pw_wrong
+[ 252]    0E8C: 46                                    inc  si
+[ 253]    0E8D: 47                                    inc  di
+[ 254]    0E8E: EB E8                                 jmp  emp_pw_check
+[ 255]        :                                       
+[ 256]    0E90:                                       check_pw_end:
+[ 257]        :                                       ; File password ended — entered password must also end
+[ 258]    0E90: 80 3D 00                              cmp  byte ptr [di], 0
+[ 259]    0E93: 75 05                                 jne  pw_wrong
+[ 260]        :                                       
+[ 261]        :                                       ; Match!
+[ 262]    0E95: E8 6C 01                              call reset_attempts
+[ 263]    0E98: EB 56                                 jmp  write_ok_emp
+[ 264]        :                                       
+[ 265]    0E9A:                                       pw_wrong:
+[ 266]    0E9A: E8 0F 01                              call read_attempts
+[ 267]    0E9D: FE C0                                 inc  al
+[ 268]    0E9F: E8 38 01                              call write_attempts
+[ 269]    0EA2: 3A 06 3E 00                           cmp  al, max_att
+[ 270]    0EA6: 7D 50                                 jge  write_locked
+[ 271]    0EA8: EB 56                                 jmp  write_fail
+[ 272]        :                                       
+[ 273]        :                                       ;------------------------------------------------------------
+[ 274]        :                                       ; UPDATE SALARY FLOW
+[ 275]        :                                       ;------------------------------------------------------------
+[ 276]    0EAA:                                       do_update:
+[ 277]    0EAA: BE A1 00                              mov  si, offset buf_oldsal
+[ 278]    0EAD: E8 60 01                              call str_to_word
+[ 279]    0EB0: A3 74 09                              mov  old_sal_num, ax
+[ 280]        :                                       
+[ 281]    0EB3: BE 97 00                              mov  si, offset buf_newsal
+[ 282]    0EB6: E8 57 01                              call str_to_word
+[ 283]    0EB9: A3 76 09                              mov  new_sal_num, ax
+[ 284]        :                                       
+[ 285]    0EBC: A1 74 09                              mov  ax, old_sal_num
+[ 286]    0EBF: BB 78 00                              mov  bx, 120
+[ 287]    0EC2: F7 E3                                 mul  bx
+[ 288]    0EC4: BB 64 00                              mov  bx, 100
+[ 289]    0EC7: F7 F3                                 div  bx
+[ 290]    0EC9: A3 78 09                              mov  cap_sal_num, ax
+[ 291]        :                                       
+[ 292]    0ECC: A1 76 09                              mov  ax, new_sal_num
+[ 293]    0ECF: 3B 06 78 09                           cmp  ax, cap_sal_num
+[ 294]    0ED3: 7F 0B                                 jg   salary_exceeds
+[ 295]        :                                       
+[ 296]    0ED5: E8 62 01                              call write_audit
+[ 297]    0ED8: BE 61 09                              mov  si, offset msg_sal_ok
+[ 298]    0EDB: E8 8F 00                              call write_result
+[ 299]    0EDE: EB 26                                 jmp  done
+[ 300]        :                                       
+[ 301]    0EE0:                                       salary_exceeds:
+[ 302]    0EE0: BE 68 09                              mov  si, offset msg_sal_fail
+[ 303]    0EE3: E8 87 00                              call write_result
+[ 304]    0EE6: EB 1E                                 jmp  done
+[ 305]        :                                       
+[ 306]        :                                       ;------------------------------------------------------------
+[ 307]        :                                       ; RESULT WRITERS
+[ 308]        :                                       ;------------------------------------------------------------
+[ 309]    0EE8:                                       write_ok_hr:
+[ 310]    0EE8: BE 43 09                              mov  si, offset msg_ok_hr
+[ 311]    0EEB: E8 7F 00                              call write_result
+[ 312]    0EEE: EB 16                                 jmp  done
+[ 313]        :                                       
+[ 314]    0EF0:                                       write_ok_emp:
+[ 315]    0EF0: BE 49 09                              mov  si, offset msg_ok_emp
+[ 316]    0EF3: E8 77 00                              call write_result
+[ 317]    0EF6: EB 0E                                 jmp  done
+[ 318]        :                                       
+[ 319]    0EF8:                                       write_locked:
+[ 320]    0EF8: BE 5A 09                              mov  si, offset msg_locked
+[ 321]    0EFB: E8 6F 00                              call write_result
+[ 322]    0EFE: EB 06                                 jmp  done
+[ 323]        :                                       
+[ 324]    0F00:                                       write_fail:
+[ 325]    0F00: BE 55 09                              mov  si, offset msg_fail
+[ 326]    0F03: E8 67 00                              call write_result
+[ 327]        :                                       
+[ 328]    0F06:                                       done:
+[ 329]    0F06: B4 4C                                 mov  ah, 4Ch
+[ 330]    0F08: CD 21                                 int  21h
+[ 331]        :                                       main endp
+[ 332]        :                                       
+[ 333]        :                                       
+[ 334]        :                                       ;------------------------------------------------------------
+[ 335]        :                                       ; PROC: match_name
+[ 336]        :                                       ; SI = pointer into users_buf at start of a line
+[ 337]        :                                       ; DI = pointer to buf_name (null-terminated, uppercase)
+[ 338]        :                                       ; Returns: ZF=1 if name matches up to '|', ZF=0 otherwise
+[ 339]        :                                       ;------------------------------------------------------------
+[ 340]    0F0A:                                       match_name proc
+[ 341]    0F0A: 56                                    push si
+[ 342]    0F0B: 57                                    push di
+[ 343]    0F0C:                                       mn_loop:
+[ 344]    0F0C: 8A 04                                 mov  al, [si]
+[ 345]    0F0E: 8A 1D                                 mov  bl, [di]
+[ 346]        :                                       ; End of buf_name
+[ 347]    0F10: 80 FB 00                              cmp  bl, 0
+[ 348]    0F13: 75 06                                 jne  mn_cmp
+[ 349]        :                                       ; buf_name ended — file must show '|' here
+[ 350]    0F15: 3C 7C                                 cmp  al, '|'
+[ 351]    0F17: 74 0A                                 je   mn_match
+[ 352]    0F19: EB 10                                 jmp  mn_nomatch
+[ 353]    0F1B:                                       mn_cmp:
+[ 354]    0F1B: 3A C3                                 cmp  al, bl
+[ 355]    0F1D: 75 0C                                 jne  mn_nomatch
+[ 356]    0F1F: 46                                    inc  si
+[ 357]    0F20: 47                                    inc  di
+[ 358]    0F21: EB E9                                 jmp  mn_loop
+[ 359]    0F23:                                       mn_match:
+[ 360]    0F23: 5F                                    pop  di
+[ 361]    0F24: 5E                                    pop  si
+[ 362]        :                                       ; set ZF=1 by comparing equal values
+[ 363]    0F25: 33 C0                                 xor  ax, ax
+[ 364]    0F27: 3D 00 00                              cmp  ax, 0
+[ 365]    0F2A: C3                                    ret
+[ 366]    0F2B:                                       mn_nomatch:
+[ 367]    0F2B: 5F                                    pop  di
+[ 368]    0F2C: 5E                                    pop  si
+[ 369]        :                                       ; set ZF=0
+[ 370]    0F2D: 33 C0                                 xor  ax, ax
+[ 371]    0F2F: 3D 01 00                              cmp  ax, 1
+[ 372]    0F32: C3                                    ret
+[ 373]        :                                       match_name endp
+[ 374]        :                                       
+[ 375]        :                                       
+[ 376]        :                                       ;------------------------------------------------------------
+[ 377]        :                                       ; PROC: skip_line
+[ 378]        :                                       ; Advances SI past current line (past CR/LF)
+[ 379]        :                                       ;------------------------------------------------------------
+[ 380]    0F33:                                       skip_line proc
+[ 381]    0F33:                                       sl_loop:
+[ 382]    0F33: 8A 04                                 mov  al, [si]
+[ 383]    0F35: 3C 00                                 cmp  al, 0
+[ 384]    0F37: 74 05                                 je   sl_done
+[ 385]    0F39: 46                                    inc  si
+[ 386]    0F3A: 3C 0A                                 cmp  al, 0Ah
+[ 387]    0F3C: 75 F5                                 jne  sl_loop
+[ 388]    0F3E:                                       sl_done:
+[ 389]    0F3E: C3                                    ret
+[ 390]        :                                       skip_line endp
+[ 391]        :                                       
+[ 392]        :                                       
+[ 393]        :                                       ;------------------------------------------------------------
+[ 394]        :                                       ; PROC: parse_line
+[ 395]        :                                       ; Reads from [SI] into [DI] until CR, LF, or null
+[ 396]        :                                       ; Advances SI past all CR/LF bytes
+[ 397]        :                                       ;------------------------------------------------------------
+[ 398]    0F3F:                                       parse_line proc
+[ 399]    0F3F: 51                                    push cx
+[ 400]    0F40: B9 00 00                              mov  cx, 0
+[ 401]    0F43:                                       pl_loop:
+[ 402]    0F43: 8A 04                                 mov  al, [si]
+[ 403]    0F45: 3C 0D                                 cmp  al, 0Dh
+[ 404]    0F47: 74 14                                 je   pl_skip_eol
+[ 405]    0F49: 3C 0A                                 cmp  al, 0Ah
+[ 406]    0F4B: 74 10                                 je   pl_skip_eol
+[ 407]    0F4D: 3C 00                                 cmp  al, 00h
+[ 408]    0F4F: 74 17                                 je   pl_done
+[ 409]    0F51: 88 05                                 mov  [di], al
+[ 410]    0F53: 46                                    inc  si
+[ 411]    0F54: 47                                    inc  di
+[ 412]    0F55: 41                                    inc  cx
+[ 413]    0F56: 83 F9 27                              cmp  cx, 39
+[ 414]    0F59: 7C E8                                 jl   pl_loop
+[ 415]    0F5B: EB 0B                                 jmp  pl_done
+[ 416]    0F5D:                                       pl_skip_eol:
+[ 417]    0F5D: 46                                    inc  si
+[ 418]    0F5E: 8A 04                                 mov  al, [si]
+[ 419]    0F60: 3C 0D                                 cmp  al, 0Dh
+[ 420]    0F62: 74 F9                                 je   pl_skip_eol
+[ 421]    0F64: 3C 0A                                 cmp  al, 0Ah
+[ 422]    0F66: 74 F5                                 je   pl_skip_eol
+[ 423]    0F68:                                       pl_done:
+[ 424]    0F68: C6 05 00                              mov  byte ptr [di], 0
+[ 425]    0F6B: 59                                    pop  cx
+[ 426]    0F6C: C3                                    ret
+[ 427]        :                                       parse_line endp
+[ 428]        :                                       
+[ 429]        :                                       
+[ 430]        :                                       ;------------------------------------------------------------
+[ 431]        :                                       ; PROC: write_result
+[ 432]        :                                       ;------------------------------------------------------------
+[ 433]    0F6D:                                       write_result proc
+[ 434]    0F6D: 50                                    push ax
+[ 435]    0F6E: 53                                    push bx
+[ 436]    0F6F: 51                                    push cx
+[ 437]    0F70: 52                                    push dx
+[ 438]    0F71: 56                                    push si
+[ 439]        :                                       
+[ 440]    0F72: B9 00 00                              mov  cx, 0
+[ 441]    0F75:                                       wr_len:
+[ 442]    0F75: 8A 04                                 mov  al, [si]
+[ 443]    0F77: 3C 00                                 cmp  al, 0
+[ 444]    0F79: 74 04                                 je   wr_len_done
+[ 445]    0F7B: 41                                    inc  cx
+[ 446]    0F7C: 46                                    inc  si
+[ 447]    0F7D: EB F6                                 jmp  wr_len
+[ 448]    0F7F:                                       wr_len_done:
+[ 449]    0F7F: 5E                                    pop  si
+[ 450]        :                                       
+[ 451]    0F80: B4 3C                                 mov  ah, 3Ch
+[ 452]    0F82: B9 00 00                              mov  cx, 0
+[ 453]    0F85: BA 0A 00                              mov  dx, offset f_result
+[ 454]    0F88: CD 21                                 int  21h
+[ 455]    0F8A: 72 1B                                 jc   wr_end
+[ 456]    0F8C: 8B D8                                 mov  bx, ax
+[ 457]        :                                       
+[ 458]    0F8E: 56                                    push si
+[ 459]    0F8F: B9 00 00                              mov  cx, 0
+[ 460]    0F92:                                       wr_len2:
+[ 461]    0F92: 8A 04                                 mov  al, [si]
+[ 462]    0F94: 3C 00                                 cmp  al, 0
+[ 463]    0F96: 74 04                                 je   wr_len2_done
+[ 464]    0F98: 41                                    inc  cx
+[ 465]    0F99: 46                                    inc  si
+[ 466]    0F9A: EB F6                                 jmp  wr_len2
+[ 467]    0F9C:                                       wr_len2_done:
+[ 468]    0F9C: 5E                                    pop  si
+[ 469]        :                                       
+[ 470]    0F9D: B4 40                                 mov  ah, 40h
+[ 471]    0F9F: 8B D6                                 mov  dx, si
+[ 472]    0FA1: CD 21                                 int  21h
+[ 473]    0FA3: B4 3E                                 mov  ah, 3Eh
+[ 474]    0FA5: CD 21                                 int  21h
+[ 475]    0FA7:                                       wr_end:
+[ 476]    0FA7: 5A                                    pop  dx
+[ 477]    0FA8: 59                                    pop  cx
+[ 478]    0FA9: 5B                                    pop  bx
+[ 479]    0FAA: 58                                    pop  ax
+[ 480]    0FAB: C3                                    ret
+[ 481]        :                                       write_result endp
+[ 482]        :                                       
+[ 483]        :                                       
+[ 484]        :                                       ;------------------------------------------------------------
+[ 485]        :                                       ; PROC: read_attempts
+[ 486]        :                                       ;------------------------------------------------------------
+[ 487]    0FAC:                                       read_attempts proc
+[ 488]    0FAC: 53                                    push bx
+[ 489]    0FAD: 51                                    push cx
+[ 490]    0FAE: 52                                    push dx
+[ 491]        :                                       
+[ 492]    0FAF: B4 3D                                 mov  ah, 3Dh
+[ 493]    0FB1: B0 00                                 mov  al, 0
+[ 494]    0FB3: BA 15 00                              mov  dx, offset f_attempts
+[ 495]    0FB6: CD 21                                 int  21h
+[ 496]    0FB8: 72 17                                 jc   ra_none
+[ 497]        :                                       
+[ 498]    0FBA: 8B D8                                 mov  bx, ax
+[ 499]    0FBC: B4 3F                                 mov  ah, 3Fh
+[ 500]    0FBE: B9 01 00                              mov  cx, 1
+[ 501]    0FC1: BA 71 09                              mov  dx, offset att_buf
+[ 502]    0FC4: CD 21                                 int  21h
+[ 503]    0FC6: B4 3E                                 mov  ah, 3Eh
+[ 504]    0FC8: CD 21                                 int  21h
+[ 505]        :                                       
+[ 506]    0FCA: A0 71 09                              mov  al, att_buf[0]
+[ 507]    0FCD: 2C 30                                 sub  al, '0'
+[ 508]    0FCF: EB 02                                 jmp  ra_done
+[ 509]        :                                       
+[ 510]    0FD1:                                       ra_none:
+[ 511]    0FD1: B0 00                                 mov  al, 0
+[ 512]        :                                       
+[ 513]    0FD3:                                       ra_done:
+[ 514]    0FD3: A2 73 09                              mov  att_count, al
+[ 515]    0FD6: 5A                                    pop  dx
+[ 516]    0FD7: 59                                    pop  cx
+[ 517]    0FD8: 5B                                    pop  bx
+[ 518]    0FD9: C3                                    ret
+[ 519]        :                                       read_attempts endp
+[ 520]        :                                       
+[ 521]        :                                       
+[ 522]        :                                       ;------------------------------------------------------------
+[ 523]        :                                       ; PROC: write_attempts
+[ 524]        :                                       ;------------------------------------------------------------
+[ 525]    0FDA:                                       write_attempts proc
+[ 526]    0FDA: 50                                    push ax
+[ 527]    0FDB: 53                                    push bx
+[ 528]    0FDC: 51                                    push cx
+[ 529]    0FDD: 52                                    push dx
+[ 530]        :                                       
+[ 531]    0FDE: 04 30                                 add  al, '0'
+[ 532]    0FE0: A2 71 09                              mov  att_buf[0], al
+[ 533]        :                                       
+[ 534]    0FE3: B4 3C                                 mov  ah, 3Ch
+[ 535]    0FE5: B9 00 00                              mov  cx, 0
+[ 536]    0FE8: BA 15 00                              mov  dx, offset f_attempts
+[ 537]    0FEB: CD 21                                 int  21h
+[ 538]    0FED: 72 10                                 jc   wa_end
+[ 539]    0FEF: 8B D8                                 mov  bx, ax
+[ 540]    0FF1: B4 40                                 mov  ah, 40h
+[ 541]    0FF3: B9 01 00                              mov  cx, 1
+[ 542]    0FF6: BA 71 09                              mov  dx, offset att_buf
+[ 543]    0FF9: CD 21                                 int  21h
+[ 544]    0FFB: B4 3E                                 mov  ah, 3Eh
+[ 545]    0FFD: CD 21                                 int  21h
+[ 546]    0FFF:                                       wa_end:
+[ 547]    0FFF: 5A                                    pop  dx
+[ 548]    1000: 59                                    pop  cx
+[ 549]    1001: 5B                                    pop  bx
+[ 550]    1002: 58                                    pop  ax
+[ 551]    1003: C3                                    ret
+[ 552]        :                                       write_attempts endp
+[ 553]        :                                       
+[ 554]        :                                       
+[ 555]        :                                       ;------------------------------------------------------------
+[ 556]        :                                       ; PROC: reset_attempts
+[ 557]        :                                       ;------------------------------------------------------------
+[ 558]    1004:                                       reset_attempts proc
+[ 559]    1004: 50                                    push ax
+[ 560]    1005: 52                                    push dx
+[ 561]    1006: B4 41                                 mov  ah, 41h
+[ 562]    1008: BA 15 00                              mov  dx, offset f_attempts
+[ 563]    100B: CD 21                                 int  21h
+[ 564]    100D: 5A                                    pop  dx
+[ 565]    100E: 58                                    pop  ax
+[ 566]    100F: C3                                    ret
+[ 567]        :                                       reset_attempts endp
+[ 568]        :                                       
+[ 569]        :                                       
+[ 570]        :                                       ;------------------------------------------------------------
+[ 571]        :                                       ; PROC: str_to_word
+[ 572]        :                                       ;------------------------------------------------------------
+[ 573]    1010:                                       str_to_word proc
+[ 574]    1010: 53                                    push bx
+[ 575]    1011: 51                                    push cx
+[ 576]    1012: 52                                    push dx
+[ 577]    1013: B8 00 00                              mov  ax, 0
+[ 578]    1016: BB 0A 00                              mov  bx, 10
+[ 579]    1019:                                       stw_loop:
+[ 580]    1019: 8A 0C                                 mov  cl, [si]
+[ 581]    101B: 80 F9 00                              cmp  cl, 0
+[ 582]    101E: 74 16                                 je   stw_done
+[ 583]    1020: 80 F9 30                              cmp  cl, '0'
+[ 584]    1023: 7C 11                                 jl   stw_done
+[ 585]    1025: 80 F9 39                              cmp  cl, '9'
+[ 586]    1028: 7F 0C                                 jg   stw_done
+[ 587]    102A: F7 E3                                 mul  bx
+[ 588]    102C: 80 E9 30                              sub  cl, '0'
+[ 589]    102F: B5 00                                 mov  ch, 0
+[ 590]    1031: 03 C1                                 add  ax, cx
+[ 591]    1033: 46                                    inc  si
+[ 592]    1034: EB E3                                 jmp  stw_loop
+[ 593]    1036:                                       stw_done:
+[ 594]    1036: 5A                                    pop  dx
+[ 595]    1037: 59                                    pop  cx
+[ 596]    1038: 5B                                    pop  bx
+[ 597]    1039: C3                                    ret
+[ 598]        :                                       str_to_word endp
+[ 599]        :                                       
+[ 600]        :                                       
+[ 601]        :                                       ;------------------------------------------------------------
+[ 602]        :                                       ; PROC: write_audit
+[ 603]        :                                       ;------------------------------------------------------------
+[ 604]    103A:                                       write_audit proc
+[ 605]    103A: 50                                    push ax
+[ 606]    103B: 53                                    push bx
+[ 607]    103C: 51                                    push cx
+[ 608]    103D: 52                                    push dx
+[ 609]        :                                       
+[ 610]    103E: B4 3D                                 mov  ah, 3Dh
+[ 611]    1040: B0 01                                 mov  al, 1
+[ 612]    1042: BA 22 00                              mov  dx, offset f_audit
+[ 613]    1045: CD 21                                 int  21h
+[ 614]    1047: 72 10                                 jc   wa2_create
+[ 615]        :                                       
+[ 616]    1049: 8B D8                                 mov  bx, ax
+[ 617]    104B: B4 42                                 mov  ah, 42h
+[ 618]    104D: B0 02                                 mov  al, 2
+[ 619]    104F: B9 00 00                              mov  cx, 0
+[ 620]    1052: BA 00 00                              mov  dx, 0
+[ 621]    1055: CD 21                                 int  21h
+[ 622]    1057: EB 0E                                 jmp  wa2_write
+[ 623]        :                                       
+[ 624]    1059:                                       wa2_create:
+[ 625]    1059: B4 3C                                 mov  ah, 3Ch
+[ 626]    105B: B9 00 00                              mov  cx, 0
+[ 627]    105E: BA 22 00                              mov  dx, offset f_audit
+[ 628]    1061: CD 21                                 int  21h
+[ 629]    1063: 72 73                                 jc   wa2_end
+[ 630]    1065: 8B D8                                 mov  bx, ax
+[ 631]        :                                       
+[ 632]    1067:                                       wa2_write:
+[ 633]    1067: B4 40                                 mov  ah, 40h
+[ 634]    1069: B9 0F 00                              mov  cx, 15
+[ 635]    106C: BA 7C 09                              mov  dx, offset audit_line
+[ 636]    106F: CD 21                                 int  21h
+[ 637]        :                                       
+[ 638]    1071: B4 40                                 mov  ah, 40h
+[ 639]    1073: BE 91 00                              mov  si, offset buf_empid
+[ 640]    1076: B9 00 00                              mov  cx, 0
+[ 641]    1079:                                       wa2_idlen:
+[ 642]    1079: 8A 04                                 mov  al, [si]
+[ 643]    107B: 3C 00                                 cmp  al, 0
+[ 644]    107D: 74 04                                 je   wa2_idlen_done
+[ 645]    107F: 41                                    inc  cx
+[ 646]    1080: 46                                    inc  si
+[ 647]    1081: EB F6                                 jmp  wa2_idlen
+[ 648]    1083:                                       wa2_idlen_done:
+[ 649]    1083: BA 91 00                              mov  dx, offset buf_empid
+[ 650]    1086: CD 21                                 int  21h
+[ 651]        :                                       
+[ 652]    1088: B4 40                                 mov  ah, 40h
+[ 653]    108A: B9 01 00                              mov  cx, 1
+[ 654]    108D: BA 8C 09                              mov  dx, offset pipe
+[ 655]    1090: CD 21                                 int  21h
+[ 656]        :                                       
+[ 657]    1092: B4 40                                 mov  ah, 40h
+[ 658]    1094: BE A1 00                              mov  si, offset buf_oldsal
+[ 659]    1097: B9 00 00                              mov  cx, 0
+[ 660]    109A:                                       wa2_olen:
+[ 661]    109A: 8A 04                                 mov  al, [si]
+[ 662]    109C: 3C 00                                 cmp  al, 0
+[ 663]    109E: 74 04                                 je   wa2_olen_done
+[ 664]    10A0: 41                                    inc  cx
+[ 665]    10A1: 46                                    inc  si
+[ 666]    10A2: EB F6                                 jmp  wa2_olen
+[ 667]    10A4:                                       wa2_olen_done:
+[ 668]    10A4: BA A1 00                              mov  dx, offset buf_oldsal
+[ 669]    10A7: CD 21                                 int  21h
+[ 670]        :                                       
+[ 671]    10A9: B4 40                                 mov  ah, 40h
+[ 672]    10AB: B9 01 00                              mov  cx, 1
+[ 673]    10AE: BA 8C 09                              mov  dx, offset pipe
+[ 674]    10B1: CD 21                                 int  21h
+[ 675]        :                                       
+[ 676]    10B3: B4 40                                 mov  ah, 40h
+[ 677]    10B5: BE 97 00                              mov  si, offset buf_newsal
+[ 678]    10B8: B9 00 00                              mov  cx, 0
+[ 679]    10BB:                                       wa2_nlen:
+[ 680]    10BB: 8A 04                                 mov  al, [si]
+[ 681]    10BD: 3C 00                                 cmp  al, 0
+[ 682]    10BF: 74 04                                 je   wa2_nlen_done
+[ 683]    10C1: 41                                    inc  cx
+[ 684]    10C2: 46                                    inc  si
+[ 685]    10C3: EB F6                                 jmp  wa2_nlen
+[ 686]    10C5:                                       wa2_nlen_done:
+[ 687]    10C5: BA 97 00                              mov  dx, offset buf_newsal
+[ 688]    10C8: CD 21                                 int  21h
+[ 689]        :                                       
+[ 690]    10CA: B4 40                                 mov  ah, 40h
+[ 691]    10CC: B9 02 00                              mov  cx, 2
+[ 692]    10CF: BA 7A 09                              mov  dx, offset crlf
+[ 693]    10D2: CD 21                                 int  21h
+[ 694]        :                                       
+[ 695]    10D4: B4 3E                                 mov  ah, 3Eh
+[ 696]    10D6: CD 21                                 int  21h
+[ 697]        :                                       
+[ 698]    10D8:                                       wa2_end:
+[ 699]    10D8: 5A                                    pop  dx
+[ 700]    10D9: 59                                    pop  cx
+[ 701]    10DA: 5B                                    pop  bx
+[ 702]    10DB: 58                                    pop  ax
+[ 703]    10DC: C3                                    ret
+[ 704]        :                                       write_audit endp
+[ 705]        :                                       
+[ 706]        :                                       end main
+[ 707]        :                                       
+ 
+===================================================================================================
+ 
+EXE HEADER - bytes from 0000 to 01FF inclusive.
+
+0000: 4D      -   exe signature (M)
+0001: 5A      -   exe signature (Z)
+0002: DD      -   bytes on last page (l.byte)
+0003: 00      -   bytes on last page (h.byte)
+0004: 0A      -   512 byte pages in file (l.byte)
+0005: 00      -   512 byte pages in file (h.byte)
+0006: 01      -   relocations (l.byte)
+0007: 00      -   relocations (h.byte)
+0008: 20      -   paragraphs in header (l.byte)
+0009: 00      -   paragraphs in header (h.byte)
+000A: 00      -   minimum memory (l.byte)
+000B: 00      -   minimum memory (h.byte)
+000C: FF      -   maximum memory (l.byte)
+000D: FF      -   maximum memory (h.byte)
+000E: 00      -   SS - stack segment (l.byte)
+000F: 00      -   SS - stack segment (h.byte)
+0010: 00      -   SP - stack pointer (l.byte)
+0011: 04      -   SP - stack pointer (h.byte)
+0012: 20      -   check sum (l.byte)
+0013: C0      -   check sum (h.byte)
+0014: 00      -   IP - instruction pointer (l.byte)
+0015: 00      -   IP - instruction pointer (h.byte)
+0016: D9      -   CS - code segment (l.byte)
+0017: 00      -   CS - code segment (h.byte)
+0018: 1E      -   relocation table adress (l.byte)
+0019: 00      -   relocation table adress (h.byte)
+001A: 00      -   overlay number (l.byte)
+001B: 00      -   overlay number (h.byte)
+001C: 01      -   signature (l.byte)
+001D: 00      -   signature (h.byte)
+001E: 01      -   relocation table - offset inside segment (l.byte)
+001F: 00      -   relocation table - offset inside segment (h.byte)
+0020: D9      -   relocation table - segment anchor (l.byte)
+0021: 00      -   relocation table - segment anchor (h.byte)
+0022 to 01FF  -   reserved relocation area  (00) 
+
+
+
+
+===================================================================================================

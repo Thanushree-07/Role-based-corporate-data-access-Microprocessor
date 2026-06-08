@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Edit Salary</title>
+<style>
+body{ font-family:Arial; background:#eef2f5; display:flex; justify-content:center; align-items:center; height:100vh; }
+.card{ background:white; padding:40px; border-radius:12px; box-shadow:0 0 20px rgba(0,0,0,0.15); width:360px; text-align:center; }
+h2{ margin-bottom:6px; }
+.emp-info{ color:#666; font-size:14px; margin-bottom:20px; }
+.current-sal{ font-size:22px; font-weight:bold; color:#28a745; margin-bottom:20px; }
+input{ width:100%; padding:10px; margin:10px 0; border-radius:5px; border:1px solid #ccc; font-size:16px; }
+button{ width:100%; padding:10px; background:#007bff; color:white; border:none; border-radius:5px; font-size:16px; cursor:pointer; }
+button:hover{ background:#0056b3; }
+.back-btn{ display:inline-block; margin-top:12px; color:#666; font-size:14px; text-decoration:none; }
+.note{ font-size:12px; color:#888; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Edit Salary</h2>
+  <div class="emp-info">{{ employee.name }} · {{ employee.department }}</div>
+  <div class="current-sal">Current: ₹{{ "{:,}".format(employee.salary) }}</div>
+  <form action="/update_salary" method="POST">
+    <input type="hidden" name="id" value="{{ employee.id }}">
+    <input type="number" name="salary" value="{{ employee.salary }}" placeholder="New salary" required>
+    <button type="submit">Update Salary</button>
+  </form>
+  <p class="note">⚠ Max 20% increment allowed</p>
+  <a href="/view_employees" class="back-btn">← Back to employees</a>
+</div>
+</body>
+</html>

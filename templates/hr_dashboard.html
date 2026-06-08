@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>HR Dashboard</title>
+<style>
+body{
+  font-family:Arial;
+  background:#eef2f5;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  min-height:100vh;
+  padding:40px 20px;
+}
+.dashboard{
+  background:white;
+  padding:40px;
+  border-radius:12px;
+  box-shadow:0 0 20px rgba(0,0,0,0.15);
+  width:700px;
+}
+h2{ margin-bottom:4px; }
+.sub{ color:#666; font-size:14px; margin-bottom:24px; }
+
+
+/* stats row */
+.stats{
+  display:flex;
+  gap:16px;
+  margin-bottom:28px;
+}
+.stat-card{
+  flex:1;
+  background:#f8f9fa;
+  border:1px solid #dee2e6;
+  border-radius:8px;
+  padding:16px;
+  text-align:center;
+}
+.stat-card .val{ font-size:24px; font-weight:bold; color:#007bff; }
+.stat-card .lbl{ font-size:12px; color:#666; margin-top:4px; }
+
+
+/* buttons */
+button, .btn{
+  padding:10px 20px;
+  margin:6px 4px;
+  border:none;
+  background:#007bff;
+  color:white;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:14px;
+  text-decoration:none;
+  display:inline-block;
+}
+button:hover, .btn:hover{ background:#0056b3; }
+
+
+/* table */
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:16px;
+}
+th{
+  background:#007bff;
+  color:white;
+  padding:10px 14px;
+  text-align:left;
+  font-size:14px;
+}
+td{
+  padding:10px 14px;
+  border-bottom:1px solid #dee2e6;
+  font-size:14px;
+}
+tr:hover td{ background:#f0f4ff; }
+.salary{ color:#28a745; font-weight:bold; }
+.edit-btn{
+  padding:5px 12px;
+  background:#ffc107;
+  color:#333;
+  border:none;
+  border-radius:4px;
+  cursor:pointer;
+  font-size:13px;
+  text-decoration:none;
+}
+.edit-btn:hover{ background:#e0a800; }
+
+
+/* audit */
+.audit-section{
+  margin-top:28px;
+  background:#f8f9fa;
+  border:1px solid #dee2e6;
+  border-radius:8px;
+  padding:16px;
+}
+.audit-section h4{ margin-bottom:12px; color:#333; }
+.audit-entry{
+  font-size:13px;
+  color:#555;
+  padding:6px 0;
+  border-bottom:1px solid #eee;
+}
+.audit-entry:last-child{ border-bottom:none; }
+.audit-empty{ color:#999; font-size:13px; }
+
+
+.section-title{
+  font-size:16px;
+  font-weight:bold;
+  color:#333;
+  margin:20px 0 8px;
+  padding-bottom:6px;
+  border-bottom:2px solid #007bff;
+}
+</style>
+</head>
+<body>
+<div class="dashboard">
+
+
+  <h2>Welcome, {{name}} </h2>
+  <p class="sub">HR Administrator · Full Access</p>
+
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="val">{{ employees|length }}</div>
+      <div class="lbl">Employees</div>
+    </div>
+    <div class="stat-card">
+      <div class="val">₹{{ "{:,}".format(total) }}</div>
+      <div class="lbl">Total Payroll</div>
+    </div>
+    <div class="stat-card">
+      <div class="val">{{ audit_log|length }}</div>
+      <div class="lbl">Changes Made</div>
+    </div>
+  </div>
+
+
+  <!-- HR Menu -->
+  <div class="section-title">HR Menu</div>
+  <a href="/view_employees" class="btn">👁 View Employees</a>
+  <a href="/logout" class="btn" style="background:#dc3545">🚪 Logout</a>
+
+
+  <!-- Salary Table -->
+  <div class="section-title">Employee Salary Records</div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Department</th>
+        <th>Salary</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for emp in employees %}
+      <tr>
+        <td>{{ emp.id }}</td>
+        <td>{{ emp.name }}</td>
+        <td>{{ emp.department }}</td>
+        <td class="salary">₹{{ "{:,}".format(emp.salary) }}</td>
+        <td><a href="/edit_salary/{{ emp.id }}" class="edit-btn">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+
+  <!-- Audit Log -->
+  <div class="audit-section">
+    <h4>📋 Audit Log</h4>
+    {% if audit_log %}
+      {% for entry in audit_log|reverse %}
+      <div class="audit-entry">
+        {{ entry.time }} · <strong>{{ entry.emp }}</strong> ·
+        ₹{{ "{:,}".format(entry.old) }} → ₹{{ "{:,}".format(entry.new) }}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="audit-empty">No changes recorded yet.</div>
+    {% endif %}
+  </div>
+
+
+</div>
+</body>
+</html>
+

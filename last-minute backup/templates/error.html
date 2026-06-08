@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MCMP · Error</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#070a0f; --red:#ff3b5c; --dim:#4a5568; --text:#c8d6e5; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+    text-align: center;
+  }
+  .code { font-size: 64px; color: var(--red); letter-spacing: -2px; }
+  .msg  { font-size: 14px; color: var(--dim); letter-spacing: 2px; max-width: 500px; line-height: 1.6; }
+  .detail { font-size: 13px; color: #ff3b5c; background: rgba(255,59,92,0.1); border: 1px solid rgba(255,59,92,0.3); padding: 12px 24px; border-radius: 4px; max-width: 500px; }
+  a {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 3px;
+    text-decoration: none;
+    border: 1px solid rgba(255,59,92,0.3);
+    padding: 8px 20px;
+    transition: all 0.2s;
+  }
+  a:hover { background: rgba(255,59,92,0.1); }
+</style>
+</head>
+<body>
+  <div class="code">⚠</div>
+  <div class="msg">OPERATION FAILED</div>
+  {% if message %}
+  <div class="detail">{{ message }}</div>
+  {% endif %}
+  <a href="javascript:history.back()">← GO BACK</a>
+</body>
+</html>

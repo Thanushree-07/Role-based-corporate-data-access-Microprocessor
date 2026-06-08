@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "name": "Aarav Sharma",
+    "department": "Engineering",
+    "salary": 20000000000
+  },
+  {
+    "id": 2,
+    "name": "Priya Patel",
+    "department": "Marketing",
+    "salary": 4500000
+  },
+  {
+    "id": 3,
+    "name": "Rohan Gupta",
+    "department": "Finance",
+    "salary": 55000
+  },
+  {
+    "id": 4,
+    "name": "Sneha Reddy",
+    "department": "HR",
+    "salary": 48000
+  },
+  {
+    "id": 5,
+    "name": "Vikram Singh",
+    "department": "Engineering",
+    "salary": 52000
+  }
+]

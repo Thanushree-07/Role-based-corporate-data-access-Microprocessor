@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureCore — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0a0e1a;
+    --surface: #ffffff;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --border-focus: #1a56db;
+    --accent: #1a56db;
+    --accent-dark: #1240a8;
+    --accent-glow: rgba(26, 86, 219, 0.18);
+    --error: #dc2626;
+    --warn-bg: #fffbeb;
+    --warn-border: #fcd34d;
+    --warn-text: #92400e;
+    --radius: 12px;
+    --card-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 8px 32px rgba(0,0,0,0.08), 0 24px 64px rgba(0,0,0,0.05);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'DM Sans', sans-serif;
+    background: #f3f4f8;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* === BACKGROUND === */
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bg-mesh {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 20%, rgba(26,86,219,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 90% 80%, rgba(99,102,241,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, #f3f4f8 0%, #ebedf5 100%);
+  }
+
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(26,86,219,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(26,86,219,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* === CARD === */
+  .card-wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 44px 40px 40px;
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(255,255,255,0.9);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(26,86,219,0.03) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  /* === BRAND === */
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #1a56db 0%, #4f46e5 100%);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 12px rgba(26,86,219,0.35);
+  }
+
+  .brand-icon svg { width: 20px; height: 20px; }
+
+  .brand-name {
+    font-family: 'Sora', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+
+  .brand-name span {
+    color: var(--accent);
+  }
+
+  /* === HEADING === */
+  .heading { margin-bottom: 28px; }
+
+  .heading h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.6px;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .heading p {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  /* === LOCK BANNER === */
+  .lock-banner {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .lock-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    line-height: 1;
+    margin-top: 1px;
+  }
+
+  .lock-info { flex: 1; }
+
+  .lock-info strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--warn-text);
+    margin-bottom: 4px;
+  }
+
+  .lock-info small {
+    font-size: 12px;
+    color: #b45309;
+    line-height: 1.4;
+  }
+
+  .countdown {
+    font-family: 'Sora', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--error);
+    letter-spacing: 1px;
+    line-height: 1;
+    margin-top: 6px;
+  }
+
+  /* === FORM === */
+  .field { margin-bottom: 16px; }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 6px;
+    letter-spacing: 0.01em;
+  }
+
+  input, select {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14.5px;
+    color: var(--ink);
+    background: #fafafa;
+    transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  input::placeholder { color: #9ca3af; }
+
+  input:focus, select:focus {
+    border-color: var(--border-focus);
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  input:disabled, select:disabled {
+    background: #f9fafb;
+    color: #9ca3af;
+    cursor: not-allowed;
+    border-color: #e5e7eb;
+  }
+
+  /* Custom select arrow */
+  .select-wrap {
+    position: relative;
+  }
+
+  .select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #9ca3af;
+    pointer-events: none;
+    transition: border-top-color 0.18s;
+  }
+
+  .select-wrap:focus-within::after {
+    border-top-color: var(--accent);
+  }
+
+  /* Password field with icon */
+  .input-icon-wrap {
+    position: relative;
+  }
+
+  .input-icon-wrap input {
+    padding-right: 44px;
+  }
+
+  .toggle-pw {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9ca3af;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: color 0.18s;
+    border-radius: 4px;
+  }
+
+  .toggle-pw:hover { color: var(--accent); }
+  .toggle-pw svg { width: 18px; height: 18px; }
+
+  /* === SUBMIT BUTTON === */
+  .btn-submit {
+    width: 100%;
+    height: 46px;
+    background: linear-gradient(135deg, #1a56db 0%, #4f46e5 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    margin-top: 8px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    box-shadow: 0 2px 12px rgba(26,86,219,0.35), 0 1px 3px rgba(26,86,219,0.2);
+  }
+
+  .btn-submit::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0));
+    border-radius: inherit;
+  }
+
+  .btn-submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(26,86,219,0.45), 0 2px 6px rgba(26,86,219,0.25);
+  }
+
+  .btn-submit:active:not(:disabled) {
+    transform: translateY(0px);
+  }
+
+  .btn-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* === ERROR === */
+  .error-msg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--error);
+    margin-top: 14px;
+    min-height: 20px;
+    font-weight: 500;
+  }
+
+  .error-msg svg {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+  }
+
+  /* === DIVIDER & FOOTER === */
+  .card-footer {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .card-footer p {
+    font-size: 12px;
+    color: #9ca3af;
+    line-height: 1.6;
+  }
+
+  .card-footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .card-footer a:hover { text-decoration: underline; }
+
+  /* === BADGES === */
+  .security-badges {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 10px;
+  }
+
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #9ca3af;
+    font-weight: 500;
+  }
+
+  .badge svg { width: 12px; height: 12px; opacity: 0.7; }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+
+<div class="card-wrap">
+  <div class="card">
+
+    <!-- Brand -->
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 3C9.5 3 7.5 5 7.5 7.5C7.5 8.8 8.1 10 9 10.8C7.2 11.5 6 13.2 6 15.2C6 18 8.7 20 12 20C15.3 20 18 18 18 15.2C18 13.2 16.8 11.5 15 10.8C15.9 10 16.5 8.8 16.5 7.5C16.5 5 14.5 3 12 3Z" fill="white" opacity="0.9"/>
+          <path d="M9 15.5C9 14.1 10.3 13 12 13C13.7 13 15 14.1 15 15.5C15 16.9 13.7 18 12 18C10.3 18 9 16.9 9 15.5Z" fill="white" opacity="0.55"/>
+        </svg>
+      </div>
+      <span class="brand-name">Secure<span>Core</span></span>
+    </div>
+
+    <!-- Heading -->
+    <div class="heading">
+      <h1>Welcome back</h1>
+      <p>Sign in to your SecureCore workspace</p>
+    </div>
+
+    <!-- Lock Banner (conditional) -->
+    {% if lock_time > 0 %}
+    <div class="lock-banner">
+      <div class="lock-icon">🔒</div>
+      <div class="lock-info">
+        <strong>Account temporarily locked</strong>
+        <small>Too many failed attempts. Please wait before trying again.</small>
+        <div class="countdown" id="timer">--:--</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Form -->
+    <form action="/login" method="POST" autocomplete="off">
+
+      <div class="field">
+        <label for="name">Full Name</label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          placeholder="e.g. Priya Sharma"
+          required
+          autocomplete="name"
+          {% if lock_time > 0 %}disabled{% endif %}
+        >
+      </div>
+
+      <div class="field">
+        <label for="role">Role</label>
+        <div class="select-wrap">
+          <select
+            id="role"
+            name="role"
+            required
+            {% if lock_time > 0 %}disabled{% endif %}
+          >
+            <option value="">Choose your role…</option>
+            <option value="HR">HR</option>
+            <option value="EMPLOYEE">Employee</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-icon-wrap">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+            {% if lock_time > 0 %}disabled{% endif %}
+          >
+          <button type="button" class="toggle-pw" onclick="togglePw()" aria-label="Toggle password visibility">
+            <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="btn-submit"
+        {% if lock_time > 0 %}disabled{% endif %}
+      >
+        Sign in to SecureCore
+      </button>
+
+    </form>
+
+    <!-- Error -->
+    <div class="error-msg">
+      {% if message %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      {{ message }}
+      {% endif %}
+    </div>
+
+    <!-- Footer -->
+    <div class="card-footer">
+      <p>Need access? <a href="#">Contact IT Support</a></p>
+      <div class="security-badges">
+        <span class="badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          SOC 2 Certified
+        </span>
+        <span class="badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          256-bit Encrypted
+        </span>
+        <span class="badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          SSO Ready
+        </span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Countdown timer
+  var lockTime = {{ lock_time }};
+  if (lockTime > 0) {
+    var remaining = lockTime;
+    var el = document.getElementById('timer');
+    function tick() {
+      if (remaining <= 0) { location.reload(); return; }
+      var m = Math.floor(remaining / 60);
+      var s = remaining % 60;
+      el.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      remaining--;
+      setTimeout(tick, 1000);
+    }
+    tick();
+  }
+
+  // Password toggle
+  function togglePw() {
+    var pw = document.getElementById('password');
+    var icon = document.getElementById('eye-icon');
+    if (pw.type === 'password') {
+      pw.type = 'text';
+      icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    } else {
+      pw.type = 'password';
+      icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    }
+  }
+</script>
+</body>
+</html>
